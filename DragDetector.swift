@@ -70,6 +70,8 @@ class DragDetector {
     private var localUpMonitor: Any?
     private var hideTimer: Timer?
     private var dragEndPollTimer: Timer?
+    private var reinstallTimer: Timer?
+    private var wakeObservers: [NSObjectProtocol] = []
 
     private let dragPasteboard = NSPasteboard(name: .drag)
     private var lastChangeCount: Int = 0
@@ -85,14 +87,49 @@ class DragDetector {
             guard let self else { return }
             self.lastChangeCount = self.dragPasteboard.changeCount
         }
+
+        // Global monitors can silently die around sleep/wake and under
+        // system pressure (the hotkey kept working while drags went
+        // undetected). Reinstall them when the machine wakes or the session
+        // comes back, plus on a periodic heartbeat: idempotent, cheap, and
+        // it bounds the duration of any silent outage — same philosophy as
+        // the Spaces fix: re-assert the healthy state instead of trying to
+        // detect the broken one.
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            wakeObservers.append(workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.reinstallMonitorsIfIdle()
+            })
+        }
+
+        reinstallTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+            self?.reinstallMonitorsIfIdle()
+        }
+        reinstallTimer?.tolerance = 30
     }
 
     func stop() {
+        removeMonitors()
+        hideTimer?.invalidate()
+        dragEndPollTimer?.invalidate()
+        reinstallTimer?.invalidate()
+        wakeObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        wakeObservers.removeAll()
+    }
+
+    private func removeMonitors() {
         if let m = globalDragMonitor { NSEvent.removeMonitor(m); globalDragMonitor = nil }
         if let m = globalUpMonitor { NSEvent.removeMonitor(m); globalUpMonitor = nil }
         if let m = localUpMonitor { NSEvent.removeMonitor(m); localUpMonitor = nil }
-        hideTimer?.invalidate()
-        dragEndPollTimer?.invalidate()
+    }
+
+    /// Tears down and reinstalls the event monitors. Skipped mid-drag: the
+    /// heartbeat will catch up on its next tick.
+    private func reinstallMonitorsIfIdle() {
+        guard !isActiveDrag else { return }
+        removeMonitors()
+        startMonitors()
+        lastChangeCount = dragPasteboard.changeCount
     }
 
     // MARK: - Event Monitors
