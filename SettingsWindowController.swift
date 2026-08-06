@@ -29,7 +29,7 @@ class SettingsWindowController: NSWindowController {
         // (displays get plugged and unplugged)
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(refreshScreenPopUp),
+            selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
@@ -37,6 +37,10 @@ class SettingsWindowController: NSWindowController {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     /// The app is LSUIElement: without an explicit activation the window
@@ -55,7 +59,7 @@ class SettingsWindowController: NSWindowController {
             target: self, action: #selector(launchAtLoginToggled(_:))
         )
 
-        triggerCheckboxes = ShelfTriggers.menuEntries().map { entry in
+        triggerCheckboxes = ShelfTriggers.triggerEntries().map { entry in
             let checkbox = NSButton(
                 checkboxWithTitle: entry.title,
                 target: self, action: #selector(triggerToggled(_:))
@@ -122,7 +126,15 @@ class SettingsWindowController: NSWindowController {
         refreshScreenPopUp()
     }
 
-    @objc private func refreshScreenPopUp() {
+    /// Notification handler for display changes. Skipped while the window is
+    /// closed: the next `show()` refreshes via `refreshStates()` anyway, and
+    /// there's no visible popup to update in the meantime.
+    @objc private func screensChanged() {
+        guard window?.isVisible == true else { return }
+        refreshScreenPopUp()
+    }
+
+    private func refreshScreenPopUp() {
         guard let menu = screenPopUp.menu else { return }
         menu.autoenablesItems = false
         screenPopUp.removeAllItems()
@@ -160,6 +172,13 @@ class SettingsWindowController: NSWindowController {
                 menu.addItem(item)
                 screenPopUp.select(item)
             }
+        }
+
+        // The popup's fitting size depends on its longest title (screen
+        // names vary a lot), which isn't known until it's populated above —
+        // re-fit the window now instead of sizing it once at init.
+        if let content = window?.contentView {
+            window?.setContentSize(content.fittingSize)
         }
     }
 

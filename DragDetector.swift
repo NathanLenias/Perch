@@ -28,11 +28,11 @@ enum ShelfTriggers {
     }
 
     /// Entries for building the settings window checkboxes.
-    static func menuEntries() -> [(key: String, title: String, enabled: Bool)] {
+    static func triggerEntries() -> [(key: String, title: String)] {
         [
-            ("files", String(localized: "trigger.files", defaultValue: "Files (images, PDFs…)"), files),
-            ("links", String(localized: "trigger.links", defaultValue: "Links"), links),
-            ("text", String(localized: "trigger.text", defaultValue: "Text"), text),
+            ("files", String(localized: "trigger.files", defaultValue: "Files (images, PDFs…)")),
+            ("links", String(localized: "trigger.links", defaultValue: "Links")),
+            ("text", String(localized: "trigger.text", defaultValue: "Text")),
         ]
     }
 
