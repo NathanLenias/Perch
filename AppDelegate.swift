@@ -125,11 +125,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.terminate(nil)
     }
 
-    @objc private func triggerToggled(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        ShelfTriggers.toggle(key)
-    }
-
     private func updateMenuItemTitle() {
         if let menu = statusItem.menu, let item = menu.items.first {
             item.title = shelfWindowController.isShelfVisible
