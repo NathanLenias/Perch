@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import Carbon.HIToolbox
 
 extension NSColor {
@@ -79,28 +78,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
-        let launchItem = NSMenuItem(
-            title: String(localized: "menu.launchAtLogin", defaultValue: "Launch Perch at Login"),
-            action: #selector(toggleLaunchAtLogin), keyEquivalent: ""
-        )
-        launchItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(launchItem)
-
-        let showForItem = NSMenuItem(
-            title: String(localized: "menu.showFor", defaultValue: "Show Shelf For"),
-            action: nil, keyEquivalent: ""
-        )
-        let showForMenu = NSMenu()
-        showForMenu.delegate = self
-        for entry in ShelfTriggers.menuEntries() {
-            let item = NSMenuItem(title: entry.title, action: #selector(triggerToggled(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = entry.key
-            item.state = entry.enabled ? .on : .off
-            showForMenu.addItem(item)
-        }
-        menu.addItem(showForItem)
-        menu.setSubmenu(showForMenu, for: showForItem)
+        menu.addItem(NSMenuItem(
+            title: String(localized: "menu.settings", defaultValue: "Settings…"),
+            action: #selector(showSettings), keyEquivalent: ","
+        ))
 
         menu.addItem(NSMenuItem.separator())
 
@@ -128,20 +109,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func clearShelf() {
         if let vc = shelfWindowController.window?.contentViewController as? ShelfViewController {
             vc.clearAll()
-        }
-    }
-
-    @objc func toggleLaunchAtLogin(_ sender: NSMenuItem) {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-                sender.state = .off
-            } else {
-                try SMAppService.mainApp.register()
-                sender.state = .on
-            }
-        } catch {
-            // Registration failed silently — user can retry
         }
     }
 
@@ -177,16 +144,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         updateMenuItemTitle()
-        for item in menu.items {
-            if item.action == #selector(toggleLaunchAtLogin) {
-                item.state = SMAppService.mainApp.status == .enabled ? .on : .off
-            }
-            // Trigger toggles may also be changed from the gear menu;
-            // refresh their checkmarks whenever the menu opens
-            if let key = item.representedObject as? String {
-                item.state = ShelfTriggers.isEnabled(key) ? .on : .off
-            }
-        }
     }
 }
 

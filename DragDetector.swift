@@ -2,7 +2,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Which kinds of dragged content make the shelf appear. User-configurable
-/// from the gear menu, persisted across launches.
+/// from the settings window, persisted across launches.
 enum ShelfTriggers {
     private static let filesKey = "showForFiles"
     private static let linksKey = "showForLinks"
@@ -27,8 +27,7 @@ enum ShelfTriggers {
         set { UserDefaults.standard.set(newValue, forKey: textKey) }
     }
 
-    /// Entries for building the "Show Shelf For" menu, shared by the gear
-    /// popup and the menu bar menu.
+    /// Entries for building the settings window checkboxes.
     static func menuEntries() -> [(key: String, title: String, enabled: Bool)] {
         [
             ("files", String(localized: "trigger.files", defaultValue: "Files (images, PDFs…)"), files),

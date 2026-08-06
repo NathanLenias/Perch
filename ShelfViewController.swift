@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import Quartz
 
 /// NSStackView is not flipped by default, so inside a scroll view its content
@@ -608,32 +607,14 @@ class ShelfViewController: NSViewController {
     }
 
     @objc private func settingsTapped(_ sender: NSButton) {
-        let button = sender
-
         let menu = NSMenu()
 
-        let launchItem = NSMenuItem(
-            title: String(localized: "menu.launchAtLogin", defaultValue: "Launch Perch at Login"),
-            action: #selector(AppDelegate.toggleLaunchAtLogin(_:)), keyEquivalent: ""
+        let settingsItem = NSMenuItem(
+            title: String(localized: "menu.settings", defaultValue: "Settings…"),
+            action: #selector(AppDelegate.showSettings), keyEquivalent: ""
         )
-        launchItem.target = NSApp.delegate
-        launchItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(launchItem)
-
-        let showForItem = NSMenuItem(
-            title: String(localized: "menu.showFor", defaultValue: "Show Shelf For"),
-            action: nil, keyEquivalent: ""
-        )
-        let showForMenu = NSMenu()
-        for entry in ShelfTriggers.menuEntries() {
-            let item = NSMenuItem(title: entry.title, action: #selector(triggerToggled(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = entry.key
-            item.state = entry.enabled ? .on : .off
-            showForMenu.addItem(item)
-        }
-        menu.addItem(showForItem)
-        menu.setSubmenu(showForMenu, for: showForItem)
+        settingsItem.target = NSApp.delegate
+        menu.addItem(settingsItem)
 
         menu.addItem(NSMenuItem.separator())
 
@@ -651,14 +632,8 @@ class ShelfViewController: NSViewController {
         quitItem.target = NSApp.delegate
         menu.addItem(quitItem)
 
-        let location = NSPoint(x: 0, y: button.bounds.height + 4)
-        menu.popUp(positioning: nil, at: location, in: button)
-    }
-
-
-    @objc private func triggerToggled(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        ShelfTriggers.toggle(key)
+        let location = NSPoint(x: 0, y: sender.bounds.height + 4)
+        menu.popUp(positioning: nil, at: location, in: sender)
     }
 
     @objc private func viewToggleChanged() {
