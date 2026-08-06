@@ -69,6 +69,9 @@ class ShelfWindowController: NSWindowController {
     private let shelfHeight: CGFloat = 540
 
     private var currentScreen: NSScreen {
+        // Pinned screen first; silent fallback to the mouse screen when the
+        // preference doesn't resolve (mouse mode, or screen unplugged)
+        if let pinned = ScreenPreference.pinnedScreen() { return pinned }
         let mouseLocation = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(mouseLocation, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
     }
