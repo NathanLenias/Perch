@@ -11,6 +11,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem!
     private lazy var shelfWindowController = ShelfWindowController()
+    private lazy var settingsWindowController = SettingsWindowController()
     private let dragDetector = DragDetector()
     private var showShelfHotKey: HotKey?
     private var appNapActivity: NSObjectProtocol?
@@ -147,6 +148,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(nil)
+    }
+
+    @objc func showSettings() {
+        settingsWindowController.show()
     }
 
     @objc func quitApp() {
