@@ -65,6 +65,8 @@ CLAUDE.md
 memory/
 prompt.md
 round_icon.swift
+docs/superpowers/
+.superpowers/
 *.zip
 .DS_Store
 
