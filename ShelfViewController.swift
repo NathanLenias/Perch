@@ -89,7 +89,9 @@ class ShelfViewController: NSViewController {
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         closeButton.contentTintColor = .secondaryLabelColor
         let symbolConfig = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: String(localized: "a11y.hideShelf", defaultValue: "Hide shelf"))?.withSymbolConfiguration(symbolConfig)
+        // Left chevron, not an X: the shelf slides back out the left edge,
+        // and this button collapses it (items are kept) rather than closing
+        closeButton.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: String(localized: "a11y.hideShelf", defaultValue: "Hide shelf"))?.withSymbolConfiguration(symbolConfig)
 
         contentView.addSubview(headerLogoView)
         contentView.addSubview(headerTitleLabel)
