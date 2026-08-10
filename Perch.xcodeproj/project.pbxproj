@@ -41,6 +41,7 @@
 		B100000F /* ScreenPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenPreference.swift; sourceTree = "<group>"; };
 		B1000011 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		B1000012 /* SandboxInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxInfo.swift; sourceTree = "<group>"; };
+		B1000013 /* Perch-MAS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Perch-MAS.entitlements"; sourceTree = "<group>"; };
 		B1000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Perch/Assets.xcassets"; sourceTree = "<group>"; };
 		B100000A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		B1000010 /* Perch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Perch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -75,6 +76,7 @@
 				B1000009 /* Assets.xcassets */,
 				B100000A /* Localizable.xcstrings */,
 				B1000003 /* Info.plist */,
+				B1000013 /* Perch-MAS.entitlements */,
 			);
 			path = "";
 			sourceTree = "<group>";
@@ -214,6 +216,21 @@
 			};
 			name = Release;
 		};
+		F1000005 /* Release-MAS */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_OPTIMIZATION_LEVEL = s;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = "Release-MAS";
+		};
 		F1000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -253,6 +270,27 @@
 			};
 			name = Release;
 		};
+		F1000006 /* Release-MAS */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Perch-MAS.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = TXSXF8JM7U;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.perch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = "Release-MAS";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -261,6 +299,7 @@
 			buildConfigurations = (
 				F1000001 /* Debug */,
 				F1000002 /* Release */,
+				F1000005 /* Release-MAS */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -270,6 +309,7 @@
 			buildConfigurations = (
 				F1000003 /* Debug */,
 				F1000004 /* Release */,
+				F1000006 /* Release-MAS */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
