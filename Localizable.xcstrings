@@ -755,6 +755,40 @@
           }
         }
       }
+    },
+    "paste.sandboxed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag files instead"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez les fichiers à la place"
+          }
+        }
+      }
+    },
+    "paste.sandboxed.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store version of Perch can only receive files by drag and drop."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version App Store de Perch ne peut recevoir des fichiers que par glisser-déposer."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

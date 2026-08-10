@@ -596,6 +596,9 @@ class ShelfViewController: NSViewController {
     }
 
     /// Adds file URLs from the general pasteboard, same path as a drop.
+    /// The sandboxed (App Store) build cannot read pasted files — pasted
+    /// paths carry no access grant, unlike a drag — so it explains instead
+    /// of failing silently.
     func pasteFromClipboard() {
         let urls = NSPasteboard.general.readObjects(
             forClasses: [NSURL.self],
@@ -603,6 +606,18 @@ class ShelfViewController: NSViewController {
         ) as? [URL] ?? []
         guard !urls.isEmpty else {
             NSSound.beep()
+            return
+        }
+        if SandboxInfo.isSandboxed {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "paste.sandboxed.title", defaultValue: "Drag files instead")
+            alert.informativeText = String(localized: "paste.sandboxed.message", defaultValue: "The App Store version of Perch can only receive files by drag and drop.")
+            alert.alertStyle = .informational
+            if let window = view.window {
+                alert.beginSheetModal(for: window)
+            } else {
+                alert.runModal()
+            }
             return
         }
         addItems(from: urls)
