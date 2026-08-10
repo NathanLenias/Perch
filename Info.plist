@@ -14,6 +14,8 @@
 	<string>APPL</string>
 	<key>CFBundleExecutable</key>
 	<string>Perch</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
