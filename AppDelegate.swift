@@ -16,6 +16,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var appNapActivity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // The bundle id changed from com.perch.app in 2.3.1; defaults live in
+        // a per-bundle-id domain, so existing users would lose their settings
+        // without this one-time copy. Runs before anything reads a preference.
+        migrateDefaultsFromOldBundleID()
+
         // A menu bar app with no visible window is a prime App Nap target;
         // napping throttles the event monitors, timers and animations the
         // shelf depends on. Opt out (doesn't prevent system sleep).
@@ -36,6 +41,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             modifiers: UInt32(cmdKey | optionKey)
         ) { [weak self] in
             self?.toggleShelf()
+        }
+    }
+
+    private func migrateDefaultsFromOldBundleID() {
+        let defaults = UserDefaults.standard
+        let markerKey = "didMigrateFromComPerchApp"
+        guard !defaults.bool(forKey: markerKey) else { return }
+        defaults.set(true, forKey: markerKey)
+        guard let old = defaults.persistentDomain(forName: "com.perch.app") else { return }
+        for (key, value) in old where defaults.object(forKey: key) == nil {
+            defaults.set(value, forKey: key)
         }
     }
 

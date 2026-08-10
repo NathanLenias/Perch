@@ -5,7 +5,7 @@
 	<key>CFBundleName</key>
 	<string>Perch</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.perch.app</string>
+	<string>com.perchformac.perch</string>
 	<key>CFBundleVersion</key>
 	<string>10</string>
 	<key>CFBundleShortVersionString</key>
