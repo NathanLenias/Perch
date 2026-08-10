@@ -1,0 +1,18 @@
+# Perch Privacy Policy
+
+Last updated: August 11, 2026
+
+Perch does not collect, store, transmit, or share any personal data. Period.
+
+- **No analytics.** The app contains no tracking or analytics code.
+- **No network requests.** Perch works entirely offline and never contacts a server.
+- **No account.** There is nothing to sign up for.
+- **Your files stay yours.** Files, links, and text placed on the shelf are handled locally on your Mac and are never uploaded anywhere.
+
+The App Store version of Perch runs in the macOS App Sandbox and only accesses the files you explicitly drag onto it.
+
+Perch is open source: you can verify all of the above in the code at [github.com/NathanLenias/Perch](https://github.com/NathanLenias/Perch).
+
+## Contact
+
+Questions about this policy: open an issue on the [GitHub repository](https://github.com/NathanLenias/Perch/issues).
