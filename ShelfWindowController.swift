@@ -1,4 +1,11 @@
 import AppKit
+import os
+
+/// Diagnostic logging for the Spaces-capture bug (episode 3). Every event
+/// that could correlate with the window server dropping the all-spaces tag
+/// gets a timestamped entry in the unified log. Read back with:
+///   log show --predicate 'subsystem == "com.perchformac.perch"' --last 2d --style compact
+private let spacesLog = Logger(subsystem: "com.perchformac.perch", category: "spaces")
 
 class ShelfWindowController: NSWindowController {
 
@@ -31,6 +38,55 @@ class ShelfWindowController: NSWindowController {
             name: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil
         )
+
+        installSpacesDiagnostics(window)
+    }
+
+    // MARK: - Spaces-capture diagnostics (episode 3)
+
+    /// Logs every event that could correlate with the tag loss: sleep/wake
+    /// cycles (system, screens, session — the prime suspects), occlusion and
+    /// screen changes on the shelf window itself.
+    private func installSpacesDiagnostics(_ window: NSWindow) {
+        let screens = NSScreen.screens.map(\.localizedName).joined(separator: ", ")
+        spacesLog.notice("init: screens=[\(screens, privacy: .public)]")
+
+        let workspaceEvents: [(Notification.Name, String)] = [
+            (NSWorkspace.willSleepNotification, "system-will-sleep"),
+            (NSWorkspace.didWakeNotification, "system-did-wake"),
+            (NSWorkspace.screensDidSleepNotification, "screens-did-sleep"),
+            (NSWorkspace.screensDidWakeNotification, "screens-did-wake"),
+            (NSWorkspace.sessionDidBecomeActiveNotification, "session-active"),
+            (NSWorkspace.sessionDidResignActiveNotification, "session-resigned"),
+        ]
+        for (name, label) in workspaceEvents {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.logWindowState(label)
+            }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
+            self?.logWindowState("occlusion-changed")
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main) { [weak self] _ in
+            self?.logWindowState("window-changed-screen")
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.logWindowState("screen-parameters-changed")
+        }
+    }
+
+    /// One-line snapshot of everything we know about the window's real state.
+    /// `occluded` is the candidate honest signal: a window captive of another
+    /// space is not visible in the occlusion sense, while `isOnActiveSpace`
+    /// is known to lie (it derives from the collectionBehavior we set).
+    private func logWindowState(_ event: String) {
+        guard let window = window else {
+            spacesLog.notice("\(event, privacy: .public): no window")
+            return
+        }
+        let occluded = !window.occlusionState.contains(.visible)
+        let screen = window.screen?.localizedName ?? "nil"
+        spacesLog.notice("\(event, privacy: .public): shouldBeVisible=\(self.isShelfVisible) isVisible=\(window.isVisible) occluded=\(occluded) onActiveSpace=\(window.isOnActiveSpace) behavior=\(window.collectionBehavior.rawValue) alpha=\(window.alphaValue) frame=\(String(describing: window.frame), privacy: .public) screen=\(screen, privacy: .public)")
     }
 
     /// One window shown on every desktop: .canJoinAllSpaces spans all spaces,
@@ -44,6 +100,7 @@ class ShelfWindowController: NSWindowController {
     /// has captured the window on a single space. Don't ask — re-assert.
     /// Idempotent and cheap.
     @objc private func activeSpaceDidChange() {
+        logWindowState("space-changed")
         guard isShelfVisible, let window = window else { return }
         reassertVisible(window)
     }
@@ -52,11 +109,19 @@ class ShelfWindowController: NSWindowController {
     /// frame, opacity, ordering. Repair paths must restore everything —
     /// re-ordering a window stuck at alpha 0 or off screen shows nothing.
     private func reassertVisible(_ window: NSWindow) {
+        logWindowState("reassert-before")
         animationGeneration += 1
         window.collectionBehavior = Self.shelfCollectionBehavior
         window.setFrame(shelfFrame(for: currentScreen, offScreen: false), display: true)
         window.alphaValue = 1
         window.orderFront(nil)
+        logWindowState("reassert-after")
+        // The recapture (episode 3) happens asynchronously after the
+        // reassert; snapshot the state once the window server has had
+        // time to yank the window back
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            self?.logWindowState("reassert-verdict-1s")
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -94,6 +159,7 @@ class ShelfWindowController: NSWindowController {
 
     func showShelf() {
         guard let window = window else { return }
+        logWindowState("show-shelf")
         if isShelfVisible {
             reassertVisible(window)
             return
@@ -120,6 +186,7 @@ class ShelfWindowController: NSWindowController {
     func hideShelf() {
         guard isShelfVisible else { return }
         guard let window = window else { return }
+        logWindowState("hide-shelf")
         let screen = currentScreen
         isShelfVisible = false
         animationGeneration += 1
