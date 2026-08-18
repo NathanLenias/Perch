@@ -18,16 +18,8 @@ class ShelfWindowController: NSWindowController {
         )
         super.init(window: window)
 
-        window.level = .floating
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = true
-        window.collectionBehavior = Self.shelfCollectionBehavior
-        window.isMovableByWindowBackground = false
-        window.hidesOnDeactivate = false
-
-        let viewController = ShelfViewController()
-        window.contentViewController = viewController
+        Self.configureShelfWindow(window)
+        window.contentViewController = ShelfViewController()
 
         // The window server sometimes drops the all-spaces tag (historically:
         // the shelf would end up captive of a single desktop). Watch space
@@ -39,15 +31,34 @@ class ShelfWindowController: NSWindowController {
             object: nil
         )
 
-        installSpacesDiagnostics(window)
+        installSpacesDiagnostics()
+        installWindowObservers(window)
+
+        let watchdog = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            self?.captureWatchdogTick()
+        }
+        watchdog.tolerance = 0.5
+    }
+
+    /// Shared between init and the capture repair: a rebuilt window must be
+    /// configured identically to the original.
+    private static func configureShelfWindow(_ window: NSWindow) {
+        window.level = .floating
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = true
+        window.collectionBehavior = shelfCollectionBehavior
+        window.isMovableByWindowBackground = false
+        window.hidesOnDeactivate = false
     }
 
     // MARK: - Spaces-capture diagnostics (episode 3)
 
     /// Logs every event that could correlate with the tag loss: sleep/wake
-    /// cycles (system, screens, session — the prime suspects), occlusion and
-    /// screen changes on the shelf window itself.
-    private func installSpacesDiagnostics(_ window: NSWindow) {
+    /// cycles (system, screens, session — the prime suspects). Wake events
+    /// also arm a capture check: episode 4 logs showed the capture engaging
+    /// during sleep/wake with no app activity in between.
+    private func installSpacesDiagnostics() {
         let screens = NSScreen.screens.map(\.localizedName).joined(separator: ", ")
         spacesLog.notice("init: screens=[\(screens, privacy: .public)]")
 
@@ -64,15 +75,29 @@ class ShelfWindowController: NSWindowController {
                 self?.logWindowState(label)
             }
         }
-        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
-            self?.logWindowState("occlusion-changed")
-        }
-        NotificationCenter.default.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main) { [weak self] _ in
-            self?.logWindowState("window-changed-screen")
-        }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.logWindowState("screen-parameters-changed")
         }
+    }
+
+    /// Observers bound to a specific window object; re-registered on rebuild.
+    private var windowObserverTokens: [NSObjectProtocol] = []
+
+    private func installWindowObservers(_ window: NSWindow) {
+        let center = NotificationCenter.default
+        windowObserverTokens = [
+            center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
+                self?.logWindowState("occlusion-changed")
+            },
+            center.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main) { [weak self] _ in
+                self?.logWindowState("window-changed-screen")
+            },
+        ]
+    }
+
+    private func removeWindowObservers() {
+        windowObserverTokens.forEach(NotificationCenter.default.removeObserver)
+        windowObserverTokens = []
     }
 
     /// One-line snapshot of everything we know about the window's real state.
@@ -103,6 +128,89 @@ class ShelfWindowController: NSWindowController {
         logWindowState("space-changed")
         guard isShelfVisible, let window = window else { return }
         reassertVisible(window)
+    }
+
+    // MARK: - Spaces-capture detection and repair (episodes 4-5)
+
+    private var captureStrikes = 0
+    private var lastRebuildDate = Date.distantPast
+
+    /// Periodic watchdog, NOT event-driven: episode 5 showed that resetting
+    /// an event-scheduled check on every show/space-change lets the user's
+    /// own space hunting starve the confirmation forever. A fixed-cadence
+    /// sampler cannot be starved.
+    ///
+    /// Signals (episode 4-5 logs): a healthy canJoinAllSpaces window is on
+    /// the active space by definition, so `isOnActiveSpace == false` that
+    /// PERSISTS across samples means the tag is functionally dead (episode 2
+    /// documented this API lying in the other direction, so occlusion is
+    /// kept as a second detection arm). Transition flickers last about a
+    /// second; two consecutive bad samples 2 s apart rule them out.
+    private func captureWatchdogTick() {
+        guard isShelfVisible, let window = window else {
+            captureStrikes = 0
+            return
+        }
+        let occluded = !window.occlusionState.contains(.visible)
+        let offActiveSpace = !window.isOnActiveSpace
+        guard occluded || offActiveSpace else {
+            captureStrikes = 0
+            return
+        }
+        captureStrikes += 1
+        logWindowState("capture-strike-\(self.captureStrikes)")
+        if captureStrikes >= 2 {
+            captureStrikes = 0
+            logWindowState("capture-confirmed")
+            rebuildShelfWindow()
+        }
+    }
+
+    /// Last-resort repair: the window server sometimes permanently ignores
+    /// our collectionBehavior (episode 4: the property reads back correctly
+    /// while the window stays bound to one space, and re-setting it changes
+    /// nothing — 19 failed reasserts on record). A brand-new window gets a
+    /// fresh, honored registration, which is what every relaunch proved.
+    /// The content view controller is re-hosted as-is: items survive.
+    private func rebuildShelfWindow() {
+        guard let oldWindow = window else { return }
+        // A rebuild storm would mean the detection is broken; cap the rate
+        // (a false positive — e.g. another floating panel covering the shelf —
+        // is harmless but must not loop)
+        guard Date().timeIntervalSince(lastRebuildDate) > 10 else {
+            spacesLog.notice("rebuild-skipped: last rebuild under 10s ago")
+            return
+        }
+        lastRebuildDate = Date()
+        logWindowState("rebuild-window-begin")
+
+        let viewController = oldWindow.contentViewController
+        oldWindow.contentViewController = nil
+
+        let newWindow = ShelfPanel(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        Self.configureShelfWindow(newWindow)
+        newWindow.contentViewController = viewController
+
+        removeWindowObservers()
+        window = newWindow
+        installWindowObservers(newWindow)
+
+        oldWindow.orderOut(nil)
+
+        if isShelfVisible {
+            animationGeneration += 1
+            newWindow.setFrame(shelfFrame(for: currentScreen, offScreen: false), display: true)
+            newWindow.alphaValue = 1
+            newWindow.orderFront(nil)
+        } else {
+            newWindow.setFrame(shelfFrame(for: currentScreen, offScreen: true), display: false)
+        }
+        logWindowState("rebuild-window-done")
     }
 
     /// Fully restores the "visible shelf" state: behavior tag, on-screen
