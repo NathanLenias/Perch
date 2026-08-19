@@ -151,6 +151,9 @@ class ShelfWindowController: NSWindowController {
             captureStrikes = 0
             return
         }
+        // Mid-animation frames (slide-in/out) legitimately read as occluded;
+        // only sample a settled window (episode 6 logs: strikes at alpha 0.33)
+        guard window.alphaValue == 1 else { return }
         let occluded = !window.occlusionState.contains(.visible)
         let offActiveSpace = !window.isOnActiveSpace
         guard occluded || offActiveSpace else {
