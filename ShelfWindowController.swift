@@ -165,6 +165,13 @@ class ShelfWindowController: NSWindowController {
         if captureStrikes >= 2 {
             captureStrikes = 0
             logWindowState("capture-confirmed")
+            // A rebuild storm would mean the detection is broken; cap the rate
+            // (a false positive — e.g. another floating panel covering the shelf —
+            // is harmless but must not loop)
+            guard Date().timeIntervalSince(lastRebuildDate) > 10 else {
+                spacesLog.notice("rebuild-skipped: last rebuild under 10s ago")
+                return
+            }
             rebuildShelfWindow()
         }
     }
@@ -177,13 +184,6 @@ class ShelfWindowController: NSWindowController {
     /// The content view controller is re-hosted as-is: items survive.
     private func rebuildShelfWindow() {
         guard let oldWindow = window else { return }
-        // A rebuild storm would mean the detection is broken; cap the rate
-        // (a false positive — e.g. another floating panel covering the shelf —
-        // is harmless but must not loop)
-        guard Date().timeIntervalSince(lastRebuildDate) > 10 else {
-            spacesLog.notice("rebuild-skipped: last rebuild under 10s ago")
-            return
-        }
         lastRebuildDate = Date()
         logWindowState("rebuild-window-begin")
 
@@ -269,11 +269,22 @@ class ShelfWindowController: NSWindowController {
     private var animationGeneration = 0
 
     func showShelf() {
-        guard let window = window else { return }
+        guard var window = window else { return }
         logWindowState("show-shelf")
         if isShelfVisible {
             reassertVisible(window)
             return
+        }
+        // A captured window reports itself off the active space while still
+        // hidden (episode 7 logs: this predicted every invisible show, and
+        // the capture survives hide/show cycles). Swap in a fresh window
+        // before showing instead of letting the watchdog notice 2-4 s later,
+        // or never if the drag is shorter than that. Rebuilding a healthy
+        // window by mistake only costs a few milliseconds.
+        if !window.isOnActiveSpace {
+            rebuildShelfWindow()
+            guard let freshWindow = self.window else { return }
+            window = freshWindow
         }
         let screen = currentScreen
         isShelfVisible = true
