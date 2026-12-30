@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="https://perchformac.com"><strong>perchformac.com</strong></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-AppKit-orange" alt="Swift AppKit">
   <img src="https://img.shields.io/github/license/NathanLenias/Perch" alt="MIT License">
