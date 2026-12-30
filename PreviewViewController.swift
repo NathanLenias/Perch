@@ -187,6 +187,8 @@ class PreviewViewController: NSViewController {
         button.layer?.cornerCurve = .continuous
         button.setButtonType(.momentaryChange)
         button.imagePosition = .imageLeading
+        // Without this the icon sticks to the button's leading edge
+        button.imageHugsTitle = true
         button.target = self
         button.action = action
         button.translatesAutoresizingMaskIntoConstraints = false

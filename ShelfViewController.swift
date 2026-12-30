@@ -735,7 +735,8 @@ class ShelfViewController: NSViewController {
         let empty = items.isEmpty && pendingDrops.isEmpty
         emptyImageView.isHidden = !empty
         emptyLabel.isHidden = !empty
-        pasteHintLabel.isHidden = !empty
+        // File paste is blocked in the sandboxed build, so don't advertise it
+        pasteHintLabel.isHidden = !empty || SandboxInfo.isSandboxed
         // The footer stays visible even when empty (settings must always be
         // reachable); it only makes way for the preview screen
         let footerHidden = previewController != nil
