@@ -19,7 +19,7 @@
 
 Perch is a free, open-source alternative to Yoink. When you start dragging a file, a floating shelf slides in from the left edge of your screen. Drop files there, switch windows, then drag them out to their destination.
 
-https://github.com/user-attachments/assets/b6280f23-f6e7-437f-b24f-6beb213cf911
+https://github.com/user-attachments/assets/468c98e0-9e06-49b0-98f7-b51dc36eb122
 
 **Key features:**
 
